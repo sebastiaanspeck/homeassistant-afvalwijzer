@@ -109,30 +109,84 @@ def test_postcode_lookup_without_a_result_is_an_error(payload):
         )
 
 
+def _lookup(session, street):
+    return recycleapp._fetch_postcode_and_street_id(
+        session, "https://x/", "1000", street, timeout=(1, 1), verify=True
+    )
+
+
 @pytest.mark.parametrize(
-    ("items", "expected"),
+    ("street", "items", "expected"),
     [
-        # an exact name beats the first result
-        ([{"id": 1, "name": "Other"}, {"id": 2, "name": "Teststraat"}], "2"),
-        # otherwise the first result is used
-        ([{"id": 1, "name": "Other"}, {"id": 2, "name": "Another"}], "1"),
-        ([{"id": 1, "name": "Teststraat"}], "1"),
-        # an exact match without an id doesn't count
-        ([{"name": "Teststraat"}, {"id": 3, "name": "Other"}], None),
-        ([{"name": "Other"}], None),
-        ([], None),
+        # an exact name beats the other results, also if it isn't the first
+        ("Meir", [{"id": 1, "name": "Meirbrug"}, {"id": 2, "name": "Meir"}], "2"),
+        # capitals and spaces around it don't matter
+        (" kerkstraat ", [{"id": 1, "name": "Kerkstraat"}], "1"),
+        # the name in another language is fine
+        (
+            "Rue Neuve",
+            [{"id": 1, "name": "Nieuwstraat", "names": {"fr": "Rue Neuve"}}],
+            "1",
+        ),
+        # a shortened name is fine when only one street starts with it
+        ("Naamse", [{"id": 1, "name": "Naamsesteenweg"}], "1"),
+        (
+            "Naamse",
+            [{"id": 1, "name": "Oude Naamsestraat"}, {"id": 2, "name": "Naamsestraat"}],
+            "2",
+        ),
     ],
 )
-def test_street_id_prefers_the_exact_name(items, expected):
-    """The street lookup returns the exact match, else the first street."""
-    session = RoutedSession(streets=_ok({"items": items}))
+def test_street_is_matched_by_name(street, items, expected):
+    """The name has to point to one street."""
+    session = RoutedSession(zipcodes=ZIPCODES, streets=_ok({"items": items}))
 
-    assert (
-        recycleapp._fetch_street_id(
-            session, "https://x/", "Teststraat", "zip-1", timeout=(1, 1), verify=True
-        )
-        == expected
+    assert _lookup(session, street)[1] == expected
+
+
+@pytest.mark.parametrize(
+    ("street", "items"),
+    [
+        # a street that only contains the name is another street
+        ("Kerkstraat", [{"id": 1, "name": "Hoofdkerkstraat"}]),
+        # more than one street starts with it
+        ("Kerk", [{"id": 1, "name": "Kerkstraat"}, {"id": 2, "name": "Kerkplein"}]),
+        # without an id it can't be used
+        ("Kerkstraat", [{"name": "Kerkstraat"}]),
+    ],
+)
+def test_another_street_is_never_used(street, items):
+    """Its schedule would be wrong without the user noticing."""
+    session = RoutedSession(zipcodes=ZIPCODES, streets=_ok({"items": items}))
+
+    with pytest.raises(recycleapp.StreetNotFoundError):
+        _lookup(session, street)
+
+
+def test_an_exact_name_in_a_later_zipcode_beats_a_similar_one():
+    """A zipcode with only a similar street doesn't end the search."""
+    session = RoutedSession(
+        zipcodes=_ok({"items": [{"id": "z1"}, {"id": "z2"}]}),
+        streets=[
+            _ok({"items": [{"id": "s1", "name": "Dorpsplein"}]}),
+            _ok({"items": [{"id": "s2", "name": "Dorp"}]}),
+        ],
     )
+
+    assert _lookup(session, "Dorp") == ("z2", "s2")
+
+
+def test_flow_tells_which_streets_are_similar(caplog):
+    """The user can correct the name with the error message."""
+    session = RoutedSession(
+        zipcodes=ZIPCODES,
+        streets=_ok({"items": [{"id": 1, "name": "Hoofdkerkstraat"}]}),
+    )
+
+    with pytest.raises(ValueError, match="similar: Hoofdkerkstraat"):
+        _run(session, street="Kerkstraat")
+    assert "enter its full name" in caplog.text
+    assert session.names() == ["zipcodes", "streets"]
 
 
 def test_street_is_looked_up_for_every_zipcode_until_found():
@@ -155,7 +209,7 @@ def test_street_not_found_anywhere_is_an_error():
     """No zipcode has the street."""
     session = RoutedSession(zipcodes=ZIPCODES, streets=_ok({"items": []}))
 
-    with pytest.raises(ValueError, match="street_id not found"):
+    with pytest.raises(ValueError, match="street not found"):
         recycleapp._fetch_postcode_and_street_id(
             session, "https://x/", "1000", "Test", timeout=(1, 1), verify=True
         )
@@ -338,14 +392,10 @@ def test_flow_turns_a_request_error_into_a_value_error():
     assert "1000" not in str(raised.value)
 
 
-@pytest.mark.parametrize(
-    "streets",
-    [_ok({"items": []}), _ok({"items": [{"id": "s", "name": "Teststraat"}]})],
-)
-def test_flow_turns_unexpected_data_into_a_value_error(streets):
-    """A missing street, or a date that can't be read, is invalid data."""
+def test_flow_turns_unexpected_data_into_a_value_error():
+    """A date that can't be read is invalid data."""
     bad_date = _ok({"items": [_item(timestamp="13-11-2026")]})
-    session = RoutedSession(zipcodes=ZIPCODES, streets=streets, collections=bad_date)
+    session = RoutedSession(zipcodes=ZIPCODES, streets=STREETS, collections=bad_date)
 
     with pytest.raises(ValueError, match="Invalid and/or no data received"):
         _run(session)
