@@ -26,6 +26,10 @@ _X_CONSUMER = "recycleapp.be"
 _LOCATION_ID_CACHE: dict[tuple[str, str], tuple[str, str]] = {}
 
 
+class StreetNotFoundError(ValueError):
+    """Raised when the street name doesn't point to one street."""
+
+
 def _build_url(provider: str) -> str:
     """Build the base URL for the RecycleApp collector."""
     url = SENSOR_COLLECTORS_RECYCLEAPP.get(provider)
@@ -74,7 +78,7 @@ def _fetch_postcode_ids(
     return postcode_ids
 
 
-def _fetch_street_id(
+def _fetch_streets(
     session: requests.Session,
     base_url: str,
     street_name: str,
@@ -82,8 +86,8 @@ def _fetch_street_id(
     *,
     timeout: tuple[float, float],
     verify: bool,
-) -> str | None:
-    """Fetch street id for a single postcode id, or None if not found there."""
+) -> list[dict[str, Any]]:
+    """Fetch the streets in a zipcode whose name contains the given one."""
     response = session.get(
         f"{base_url}streets",
         params={
@@ -95,21 +99,15 @@ def _fetch_street_id(
         verify=verify,
     )
     response.raise_for_status()
-
     data = response.json() or {}
-    items = data.get("items") or []
 
-    if not items:
-        return None
+    return [item for item in data.get("items") or [] if item.get("id")]
 
-    for item in items:
-        if item.get("name") == street_name and item.get("id"):
-            return str(item["id"])
 
-    if items[0].get("id"):
-        return str(items[0]["id"])
-
-    return None
+def _street_names(street: dict[str, Any]) -> list[str]:
+    """Return the name of a street in every language, for comparison."""
+    names = [street.get("name"), *(street.get("names") or {}).values()]
+    return [name.strip().casefold() for name in names if name]
 
 
 def _fetch_postcode_and_street_id(
@@ -126,6 +124,10 @@ def _fetch_postcode_and_street_id(
     RecycleApp's zipcode lookup can return more than one entry for a query
     (e.g. shared postal codes across municipalities). The street must be
     looked up per zipcode id, so try each one until a street is found.
+
+    The search also finds streets that only contain the name (Hoofdkerkstraat for
+    Kerkstraat). Without an exact match, use a street only if it is the single one
+    that starts with the name: another street has another schedule.
     """
     postcode_ids = _fetch_postcode_ids(
         session,
@@ -135,20 +137,33 @@ def _fetch_postcode_and_street_id(
         verify=verify,
     )
 
+    wanted = street_name.strip().casefold()
+    found: list[tuple[str, dict[str, Any]]] = []
     for postcode_id in postcode_ids:
-        street_id = _fetch_street_id(
+        for street in _fetch_streets(
             session,
             base_url,
-            street_name,
+            street_name.strip(),
             postcode_id,
             timeout=timeout,
             verify=verify,
-        )
+        ):
+            if wanted in _street_names(street):
+                return postcode_id, str(street["id"])
+            found.append((postcode_id, street))
 
-        if street_id:
-            return postcode_id, street_id
+    starting_with = [
+        (postcode_id, str(street["id"]))
+        for postcode_id, street in found
+        if any(name.startswith(wanted) for name in _street_names(street))
+    ]
+    if len(starting_with) == 1:
+        return starting_with[0]
 
-    raise ValueError("RecycleApp: street_id not found")
+    message = "street not found, enter its full name as shown on recycleapp.be"
+    if similar := sorted({str(street.get("name")) for _, street in found})[:5]:
+        message += f" (similar: {', '.join(similar)})"
+    raise StreetNotFoundError(f"RecycleApp: {message}")
 
 
 def _fetch_waste_data_raw_temp(
@@ -381,6 +396,9 @@ def get_waste_data_raw(
         _LOGGER.error("RECYCLEAPP request error (%s)", detail)
         raise ValueError(f"RECYCLEAPP request failed ({detail})") from err
 
+    except StreetNotFoundError as err:
+        _LOGGER.error("%s", err)
+        raise
     except (KeyError, TypeError, ValueError) as err:
         _LOGGER.error("RECYCLEAPP: Invalid and/or no data received")
         raise ValueError("Invalid and/or no data received from RECYCLEAPP") from err
