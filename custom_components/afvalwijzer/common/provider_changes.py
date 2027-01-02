@@ -1,8 +1,30 @@
-"""Municipalities that left a provider, to suggest the new one in a repair."""
+"""Which providers were replaced or split up, and which municipalities left one.
+
+The config flow, the repairs and the collectors all take these rules from here.
+"""
 
 from __future__ import annotations
 
-from ..const.const import DEPRECATED_PROVIDERS
+# Providers that were split up, with their successors and the start of the postal
+# codes each successor serves. The postal code only preselects a successor.
+SPLIT_PROVIDERS = {
+    "middelburg-vlissingen": {
+        "middelburg": ("433", "434"),
+        "vlissingen": ("438",),
+    },
+}
+
+# Providers that were replaced by another one, or are a second name for it. They are
+# not offered any more; existing entries keep working and get a repair to switch.
+DEPRECATED_PROVIDERS = {
+    "afvalstoffendienstkalender": "afvalstoffendienst",
+    "berkelland": "twentemilieu",
+    "suez": "prezero",
+    "westland": "hvc",
+}
+
+# Kept for existing entries, but not offered for new ones.
+NOT_OFFERED = frozenset({*SPLIT_PROVIDERS, *DEPRECATED_PROVIDERS})
 
 # New provider and 4-digit postal codes (from PDOK) per municipality that left
 # mijnafvalwijzer on 2027-01-01. Altena has no provider name of its own; breda
@@ -82,7 +104,10 @@ _NEW_PROVIDERS = {
 
 
 def suggest_new_provider(postal_code: str) -> str | None:
-    """Return the provider a postal code moved to, if it is known."""
+    """Return the provider a postal code left mijnafvalwijzer for, if it is known.
+
+    Only a suggestion, for when mijnafvalwijzer no longer knows the address.
+    """
     return _NEW_PROVIDERS.get(postal_code.strip()[:4])
 
 

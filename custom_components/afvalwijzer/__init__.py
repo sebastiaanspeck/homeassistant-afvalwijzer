@@ -19,7 +19,7 @@ from homeassistant.helpers import (
 )
 from homeassistant.helpers.event import async_call_later, async_track_time_change
 
-from .common.moved_municipalities import moved_to, replacement_for
+from .common.provider_changes import SPLIT_PROVIDERS, moved_to, replacement_for
 from .common.sensor_utils import address_label
 from .const.const import (
     COLLECTOR_LABELS,
@@ -38,7 +38,6 @@ from .const.const import (
     DIFTAR_KEY,
     DOMAIN,
     ENTRY_DATA_KEYS,
-    SPLIT_PROVIDERS,
 )
 from .coordinator import AfvalwijzerDataUpdateCoordinator, async_remove_cache
 from .coordinator_diftar import (

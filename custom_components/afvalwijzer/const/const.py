@@ -165,24 +165,6 @@ SENSOR_COLLECTORS_XIMMIO_IDS = {
     "ximmio": "800bf8d7-6dd1-4490-ba9d-b419d6dc8a45",
 }
 
-# Providers that were split up, with their successors and the start of the postal
-# codes each successor serves. The postal code only preselects a successor.
-SPLIT_PROVIDERS = {
-    "middelburg-vlissingen": {
-        "middelburg": ("433", "434"),
-        "vlissingen": ("438",),
-    },
-}
-
-# Providers that were replaced by another one, or are a second name for it. They are
-# not offered any more; existing entries keep working and get a repair to switch.
-DEPRECATED_PROVIDERS = {
-    "afvalstoffendienstkalender": "afvalstoffendienst",
-    "berkelland": "twentemilieu",
-    "suez": "prezero",
-    "westland": "hvc",
-}
-
 # Display names for the collector selection in the config flow, keyed by collector.
 # A collector missing here is shown under its key (tests/test_collector_labels.py
 # makes sure every selectable collector has one).

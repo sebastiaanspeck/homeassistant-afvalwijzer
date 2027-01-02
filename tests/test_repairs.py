@@ -6,6 +6,7 @@ from unittest.mock import patch
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.afvalwijzer.common.provider_changes import SPLIT_PROVIDERS
 from custom_components.afvalwijzer.const.const import (
     CONF_COLLECTOR,
     CONF_HOUSE_NUMBER,
@@ -13,7 +14,6 @@ from custom_components.afvalwijzer.const.const import (
     CONF_SUFFIX,
     DOMAIN,
     SENSOR_COLLECTORS_OPZET,
-    SPLIT_PROVIDERS,
 )
 from custom_components.afvalwijzer.repairs import async_create_fix_flow
 from homeassistant.config_entries import ConfigEntryState

@@ -14,7 +14,7 @@ from ..common.main_functions import (
     html_to_text_with_links,
     waste_type_rename,
 )
-from ..common.moved_municipalities import suggest_new_provider
+from ..common.provider_changes import suggest_new_provider
 from ..const.const import SENSOR_COLLECTORS_MIJNAFVALWIJZER
 
 _LOGGER = logging.getLogger(__name__)

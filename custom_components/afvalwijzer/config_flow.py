@@ -22,6 +22,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .common.duo_containers import parse_duo_containers
+from .common.provider_changes import DEPRECATED_PROVIDERS, NOT_OFFERED
 from .const.const import (
     COLLECTOR_LABELS,
     CONF_CALENDAR_SHOW_COLLECTOR,
@@ -48,7 +49,6 @@ from .const.const import (
     DEFAULT_INCLUDE_TODAY,
     DEFAULT_SEPARATE_CALENDARS,
     DEFAULT_SHOW_FULL_TIMESTAMP,
-    DEPRECATED_PROVIDERS,
     DOMAIN,
     ENTRY_DATA_KEYS,
     SENSOR_COLLECTORS_AFVALINFOLIJN,
@@ -70,7 +70,6 @@ from .const.const import (
     SENSOR_COLLECTORS_ROVA,
     SENSOR_COLLECTORS_STRAATBEELD,
     SENSOR_COLLECTORS_XIMMIO_IDS,
-    SPLIT_PROVIDERS,
 )
 from .const.municipalities import MUNICIPALITY_COLLECTORS
 
@@ -122,7 +121,7 @@ def _collector_choices() -> dict[str, str]:
     choices = {
         _collector_label(collector): collector
         for collector in ALL_COLLECTORS
-        if collector not in DEPRECATED_PROVIDERS and collector not in SPLIT_PROVIDERS
+        if collector not in NOT_OFFERED
     }
     named_like = {text.casefold() for text in choices}
 

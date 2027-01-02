@@ -1,5 +1,6 @@
 """Tests for the collector selection in the config flow."""
 
+from custom_components.afvalwijzer.common.provider_changes import NOT_OFFERED
 from custom_components.afvalwijzer.config_flow import (
     ALL_COLLECTORS,
     COLLECTOR_CHOICES,
@@ -10,8 +11,6 @@ from custom_components.afvalwijzer.config_flow import (
 from custom_components.afvalwijzer.const.const import (
     COLLECTOR_LABELS,
     CONF_COLLECTOR,
-    DEPRECATED_PROVIDERS,
-    SPLIT_PROVIDERS,
 )
 
 
@@ -41,7 +40,7 @@ def test_every_collector_is_offered_under_its_display_name():
         key for key in ALL_COLLECTORS if COLLECTOR_LABELS[key] not in COLLECTOR_CHOICES
     }
 
-    assert not_offered == {*DEPRECATED_PROVIDERS, *SPLIT_PROVIDERS}
+    assert not_offered == NOT_OFFERED
     assert all(_resolve_collector(COLLECTOR_LABELS[k], k) == k for k in ALL_COLLECTORS)
     assert COLLECTOR_CHOICES["Cyclus NV"] == "cyclus"
     assert COLLECTOR_CHOICES["Súdwest-Fryslân"] == "sudwestfryslan"

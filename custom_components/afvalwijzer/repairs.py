@@ -16,7 +16,12 @@ from homeassistant.helpers import entity_registry as er
 from .collector.main_collector import MainCollector
 from .common.duo_containers import safe_parse_duo_containers
 from .common.main_functions import WASTE_TYPE_MAPPING
-from .common.moved_municipalities import replacement_for, suggest_new_provider
+from .common.provider_changes import (
+    NOT_OFFERED,
+    SPLIT_PROVIDERS,
+    replacement_for,
+    suggest_new_provider,
+)
 from .common.sensor_utils import (
     RESERVED_SENSOR_KIND_KEYS,
     address_label,
@@ -33,11 +38,9 @@ from .const.const import (
     CONF_STREET_NAME,
     CONF_SUFFIX,
     DEFAULT_DEFAULT_LABEL,
-    DEPRECATED_PROVIDERS,
     DOMAIN,
     SENSOR_COLLECTORS_MIJNAFVALWIJZER,
     SENSOR_COLLECTORS_RECYCLEAPP,
-    SPLIT_PROVIDERS,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -272,8 +275,7 @@ class UnknownAddressRepairFlow(_SwitchProviderRepairFlow):
         # RecycleApp is Belgian and needs a street name
         excluded = {
             self._provider,
-            *SPLIT_PROVIDERS,
-            *DEPRECATED_PROVIDERS,
+            *NOT_OFFERED,
             *SENSOR_COLLECTORS_RECYCLEAPP,
         }
         return self.async_show_form(

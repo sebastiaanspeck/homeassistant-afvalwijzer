@@ -7,7 +7,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.afvalwijzer.common.errors import UnknownAddressError
-from custom_components.afvalwijzer.common.moved_municipalities import (
+from custom_components.afvalwijzer.common.provider_changes import (
     _NEW_PROVIDERS,
     suggest_new_provider,
 )

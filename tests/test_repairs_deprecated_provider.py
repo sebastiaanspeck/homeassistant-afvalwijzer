@@ -6,6 +6,12 @@ from unittest.mock import patch
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.afvalwijzer.common.provider_changes import (
+    DEPRECATED_PROVIDERS,
+    NOT_OFFERED,
+    moved_to,
+    replacement_for,
+)
 from custom_components.afvalwijzer.config_flow import (
     ALL_COLLECTORS,
     COLLECTOR_CHOICES,
@@ -16,9 +22,7 @@ from custom_components.afvalwijzer.const.const import (
     CONF_HOUSE_NUMBER,
     CONF_POSTAL_CODE,
     CONF_SUFFIX,
-    DEPRECATED_PROVIDERS,
     DOMAIN,
-    SPLIT_PROVIDERS,
 )
 from custom_components.afvalwijzer.repairs import async_create_fix_flow
 from homeassistant.config_entries import ConfigEntryState
@@ -93,11 +97,9 @@ def _entities(hass, entry):
 
 def test_replacements_are_current_providers():
     """A replacement is offered, and isn't deprecated or split up itself."""
-    old = {*DEPRECATED_PROVIDERS, *SPLIT_PROVIDERS}
-
-    assert old <= set(ALL_COLLECTORS)
-    assert set(DEPRECATED_PROVIDERS.values()) <= set(ALL_COLLECTORS) - old
-    assert not old & set(COLLECTOR_CHOICES.values())
+    assert set(NOT_OFFERED) <= set(ALL_COLLECTORS)
+    assert set(DEPRECATED_PROVIDERS.values()) <= set(ALL_COLLECTORS) - NOT_OFFERED
+    assert not NOT_OFFERED & set(COLLECTOR_CHOICES.values())
 
 
 def test_a_deprecated_provider_is_only_kept_by_an_entry_that_uses_it():
@@ -243,3 +245,13 @@ async def test_other_municipalities_of_afvalstoffendienst_get_no_repair(hass):
 
     assert entry.state is ConfigEntryState.LOADED
     assert _issue(hass, entry) is None
+
+
+def test_only_a_certain_replacement_is_offered_at_startup():
+    """A municipality that left goes first; mijnafvalwijzer waits for a lost address."""
+    assert replacement_for("afvalstoffendienstkalender", "5061BZ") == "oisterwijk"
+    assert replacement_for("afvalstoffendienstkalender", "5222AA") == (
+        "afvalstoffendienst"
+    )
+    assert moved_to("afvalstoffendienst", "5222AA") is None
+    assert replacement_for("mijnafvalwijzer", "2318MD") is None
