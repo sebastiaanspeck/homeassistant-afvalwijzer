@@ -49,16 +49,16 @@ def schedules():
         yield data
 
 
-def _entry(hass, provider="suez"):
+def _entry(hass, provider="suez", postal_code="1234AB"):
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={
             CONF_COLLECTOR: provider,
-            CONF_POSTAL_CODE: "1234AB",
+            CONF_POSTAL_CODE: postal_code,
             CONF_HOUSE_NUMBER: "1",
             CONF_SUFFIX: "",
         },
-        unique_id=f"{provider}:1234AB:1",
+        unique_id=f"{provider}:{postal_code}:1",
     )
     entry.add_to_hass(hass)
     return entry
@@ -209,4 +209,37 @@ async def test_an_open_repair_of_a_changed_or_removed_entry(hass):
 
     await hass.config_entries.async_remove(entry.entry_id)
     assert (await flow.async_step_init())["reason"] == "entry_not_found"
+    assert _issue(hass, entry) is None
+
+
+@pytest.mark.usefixtures("enable_custom_integrations", "schedules")
+@pytest.mark.parametrize("old", ["afvalstoffendienst", "afvalstoffendienstkalender"])
+async def test_oisterwijk_is_switched_and_keeps_every_entity(hass, old):
+    """Both names of the old provider lead straight to the new one."""
+    with patch(
+        f"{COLLECTOR}.burgerportaal.get_waste_data_raw",
+        return_value=[{"type": "gft", "date": "2099-01-05"}],
+    ):
+        entry = _entry(hass, old, "5061BZ")
+        await _setup(hass, entry)
+        issue = _issue(hass, entry)
+        assert issue.translation_key == "municipality_moved"
+        assert issue.translation_placeholders["new_provider"] == "Oisterwijk"
+        before = _entities(hass, entry)
+
+        await (await _flow(hass, entry)).async_step_confirm({})
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert entry.data[CONF_COLLECTOR] == "oisterwijk"
+    assert _entities(hass, entry).keys() == before.keys()
+    assert _issue(hass, entry) is None
+
+
+@pytest.mark.usefixtures("enable_custom_integrations", "schedules")
+async def test_other_municipalities_of_afvalstoffendienst_get_no_repair(hass):
+    """The provider still serves 's-Hertogenbosch, Heusden and Vught."""
+    entry = _entry(hass, "afvalstoffendienst", "5222AA")
+    await _setup(hass, entry)
+
+    assert entry.state is ConfigEntryState.LOADED
     assert _issue(hass, entry) is None

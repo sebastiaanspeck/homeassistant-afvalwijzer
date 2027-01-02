@@ -19,6 +19,7 @@ from homeassistant.helpers import (
 )
 from homeassistant.helpers.event import async_call_later, async_track_time_change
 
+from .common.moved_municipalities import moved_to, replacement_for
 from .common.sensor_utils import address_label
 from .const.const import (
     COLLECTOR_LABELS,
@@ -34,7 +35,6 @@ from .const.const import (
     DEFAULT_EXCLUDE_LIST,
     DEFAULT_INCLUDE_TODAY,
     DEFAULT_SHOW_FULL_TIMESTAMP,
-    DEPRECATED_PROVIDERS,
     DIFTAR_KEY,
     DOMAIN,
     ENTRY_DATA_KEYS,
@@ -183,9 +183,14 @@ def _deprecated_provider_issue_id(entry: ConfigEntry) -> str:
 
 
 def _update_deprecated_provider_issue(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Raise a repair while the entry uses a provider that was replaced."""
-    provider = entry.data.get(CONF_COLLECTOR)
-    if provider not in DEPRECATED_PROVIDERS:
+    """Raise a repair while the entry uses a provider that was replaced.
+
+    That is a provider that no longer exists, or one that the municipality left.
+    """
+    provider = entry.data.get(CONF_COLLECTOR, "")
+    postal_code = str(entry.data.get(CONF_POSTAL_CODE, ""))
+    new_provider = replacement_for(provider, postal_code)
+    if new_provider is None:
         ir.async_delete_issue(hass, DOMAIN, _deprecated_provider_issue_id(entry))
         return
 
@@ -196,11 +201,15 @@ def _update_deprecated_provider_issue(hass: HomeAssistant, entry: ConfigEntry) -
         data={"entry_id": entry.entry_id},
         is_fixable=True,
         severity=ir.IssueSeverity.WARNING,
-        translation_key="provider_deprecated",
+        translation_key=(
+            "municipality_moved"
+            if moved_to(provider, postal_code)
+            else "provider_deprecated"
+        ),
         translation_placeholders={
             "address": address_label(dict(entry.data)),
             "provider": COLLECTOR_LABELS[provider],
-            "new_provider": COLLECTOR_LABELS[DEPRECATED_PROVIDERS[provider]],
+            "new_provider": COLLECTOR_LABELS[new_provider],
         },
     )
 

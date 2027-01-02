@@ -16,7 +16,7 @@ from homeassistant.helpers import entity_registry as er
 from .collector.main_collector import MainCollector
 from .common.duo_containers import safe_parse_duo_containers
 from .common.main_functions import WASTE_TYPE_MAPPING
-from .common.moved_municipalities import suggest_new_provider
+from .common.moved_municipalities import replacement_for, suggest_new_provider
 from .common.sensor_utils import (
     RESERVED_SENSOR_KIND_KEYS,
     address_label,
@@ -206,11 +206,13 @@ class DeprecatedProviderRepairFlow(_SwitchProviderRepairFlow):
             return self.async_abort(reason="entry_not_found")
 
         provider = entry.data[CONF_COLLECTOR]
-        if provider not in DEPRECATED_PROVIDERS:
+        new_provider = replacement_for(
+            provider, str(entry.data.get(CONF_POSTAL_CODE, ""))
+        )
+        if new_provider is None:
             # Already switched by reconfiguring the entry
             return self.async_create_entry(data={})
 
-        new_provider = DEPRECATED_PROVIDERS[provider]
         errors: dict[str, str] = {}
         if user_input is not None:
             if await self.hass.async_add_executor_job(

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..const.const import DEPRECATED_PROVIDERS
+
 # New provider and 4-digit postal codes (from PDOK) per municipality that left
 # mijnafvalwijzer on 2027-01-01. Altena has no provider name of its own; breda
 # uses the same Burgerportaal organisation.
@@ -64,6 +66,14 @@ _MOVED_MUNICIPALITIES: dict[str, tuple[str, str]] = {
     ),
 }
 
+# Oisterwijk left afvalstoffendienst on 2027-01-01, which still serves others. Its
+# postal codes (from PDOK) aren't shared with another municipality.
+_OISTERWIJK = ("5059", "5061", "5062", "5063", "5066", "5076")
+_LEFT_PROVIDER = {
+    "afvalstoffendienst": dict.fromkeys(_OISTERWIJK, "oisterwijk"),
+    "afvalstoffendienstkalender": dict.fromkeys(_OISTERWIJK, "oisterwijk"),
+}
+
 _NEW_PROVIDERS = {
     digits: provider
     for provider, postal_codes in _MOVED_MUNICIPALITIES.values()
@@ -74,3 +84,13 @@ _NEW_PROVIDERS = {
 def suggest_new_provider(postal_code: str) -> str | None:
     """Return the provider a postal code moved to, if it is known."""
     return _NEW_PROVIDERS.get(postal_code.strip()[:4])
+
+
+def moved_to(provider: str, postal_code: str) -> str | None:
+    """Return the provider a municipality left this (still active) provider for."""
+    return _LEFT_PROVIDER.get(provider, {}).get(postal_code.strip()[:4])
+
+
+def replacement_for(provider: str, postal_code: str) -> str | None:
+    """Return the provider to use instead, if this one is known to be outdated."""
+    return moved_to(provider, postal_code) or DEPRECATED_PROVIDERS.get(provider)
