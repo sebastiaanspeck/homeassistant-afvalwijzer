@@ -80,7 +80,7 @@ Not sure which provider to pick? Look up your municipality in [MUNICIPALITIES.md
 | Omrin                          |                                  |
 | Oostzaan                       | ximmio                           |
 | Oude IJsselstreek              | klikogroep                       |
-| Peel en Maas                   | opzet                            |
+| Peel en Maas                   | ximmio                           |
 | PreZero                        | opzet                            |
 | Purmerend                      | opzet                            |
 | RAD                            | ximmio                           |
