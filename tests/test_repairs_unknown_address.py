@@ -7,7 +7,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.afvalwijzer.common.errors import UnknownAddressError
-from custom_components.afvalwijzer.common.moved_municipalities import (
+from custom_components.afvalwijzer.common.provider_changes import (
     _NEW_PROVIDERS,
     suggest_new_provider,
 )
@@ -100,12 +100,17 @@ async def _start(hass, entry):
 
 
 def test_every_suggestion_is_a_provider():
-    """A suggestion can always be chosen."""
-    assert set(_NEW_PROVIDERS.values()) <= set(ALL_COLLECTORS)
-    assert suggest_new_provider("4254CJ") == "breda"
-    assert suggest_new_provider("5685AB") == "best"
-    assert suggest_new_provider("2318MD") == "leiden"
-    assert suggest_new_provider("1234AB") is None
+    """A suggestion can always be chosen, and depends on the provider."""
+    for provider, new_providers in _NEW_PROVIDERS.items():
+        assert provider in ALL_COLLECTORS
+        assert set(new_providers.values()) <= set(ALL_COLLECTORS)
+    assert suggest_new_provider("mijnafvalwijzer", "4254CJ") == "breda"
+    assert suggest_new_provider("mijnafvalwijzer", "5685AB") == "best"
+    assert suggest_new_provider("mijnafvalwijzer", "2318MD") == "leiden"
+    assert suggest_new_provider("mijnafvalwijzer", "1234AB") is None
+    assert suggest_new_provider("afvalstoffendienst", "5061BZ") == "oisterwijk"
+    assert suggest_new_provider("afvalstoffendienst", "4254CJ") is None
+    assert suggest_new_provider("mijnafvalwijzer", "5061BZ") is None
 
 
 async def test_an_unknown_address_raises_the_repair(hass):

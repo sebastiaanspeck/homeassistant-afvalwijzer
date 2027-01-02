@@ -16,7 +16,12 @@ from homeassistant.helpers import entity_registry as er
 from .collector.main_collector import MainCollector
 from .common.duo_containers import safe_parse_duo_containers
 from .common.main_functions import WASTE_TYPE_MAPPING
-from .common.moved_municipalities import suggest_new_provider
+from .common.provider_changes import (
+    NOT_OFFERED,
+    SPLIT_PROVIDERS,
+    replacement_for,
+    suggest_new_provider,
+)
 from .common.sensor_utils import (
     RESERVED_SENSOR_KIND_KEYS,
     address_label,
@@ -33,11 +38,9 @@ from .const.const import (
     CONF_STREET_NAME,
     CONF_SUFFIX,
     DEFAULT_DEFAULT_LABEL,
-    DEPRECATED_PROVIDERS,
     DOMAIN,
     SENSOR_COLLECTORS_MIJNAFVALWIJZER,
     SENSOR_COLLECTORS_RECYCLEAPP,
-    SPLIT_PROVIDERS,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -206,11 +209,13 @@ class DeprecatedProviderRepairFlow(_SwitchProviderRepairFlow):
             return self.async_abort(reason="entry_not_found")
 
         provider = entry.data[CONF_COLLECTOR]
-        if provider not in DEPRECATED_PROVIDERS:
+        new_provider = replacement_for(
+            provider, str(entry.data.get(CONF_POSTAL_CODE, ""))
+        )
+        if new_provider is None:
             # Already switched by reconfiguring the entry
             return self.async_create_entry(data={})
 
-        new_provider = DEPRECATED_PROVIDERS[provider]
         errors: dict[str, str] = {}
         if user_input is not None:
             if await self.hass.async_add_executor_job(
@@ -265,13 +270,14 @@ class UnknownAddressRepairFlow(_SwitchProviderRepairFlow):
                 return await self._async_switch(entry, chosen)
             errors["base"] = "no_schedule"
         else:
-            chosen = suggest_new_provider(str(entry.data.get(CONF_POSTAL_CODE, "")))
+            chosen = suggest_new_provider(
+                self._provider, str(entry.data.get(CONF_POSTAL_CODE, ""))
+            )
 
         # RecycleApp is Belgian and needs a street name
         excluded = {
             self._provider,
-            *SPLIT_PROVIDERS,
-            *DEPRECATED_PROVIDERS,
+            *NOT_OFFERED,
             *SENSOR_COLLECTORS_RECYCLEAPP,
         }
         return self.async_show_form(
