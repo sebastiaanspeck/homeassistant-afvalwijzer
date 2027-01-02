@@ -270,7 +270,9 @@ class UnknownAddressRepairFlow(_SwitchProviderRepairFlow):
                 return await self._async_switch(entry, chosen)
             errors["base"] = "no_schedule"
         else:
-            chosen = suggest_new_provider(str(entry.data.get(CONF_POSTAL_CODE, "")))
+            chosen = suggest_new_provider(
+                self._provider, str(entry.data.get(CONF_POSTAL_CODE, ""))
+            )
 
         # RecycleApp is Belgian and needs a street name
         excluded = {

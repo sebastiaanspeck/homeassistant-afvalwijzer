@@ -9,8 +9,8 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.afvalwijzer.common.provider_changes import (
     DEPRECATED_PROVIDERS,
     NOT_OFFERED,
-    moved_to,
     replacement_for,
+    suggest_new_provider,
 )
 from custom_components.afvalwijzer.config_flow import (
     ALL_COLLECTORS,
@@ -253,5 +253,5 @@ def test_only_a_certain_replacement_is_offered_at_startup():
     assert replacement_for("afvalstoffendienstkalender", "5222AA") == (
         "afvalstoffendienst"
     )
-    assert moved_to("afvalstoffendienst", "5222AA") is None
+    assert suggest_new_provider("afvalstoffendienst", "5222AA") is None
     assert replacement_for("mijnafvalwijzer", "2318MD") is None

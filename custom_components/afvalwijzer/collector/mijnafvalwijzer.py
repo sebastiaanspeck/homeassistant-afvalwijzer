@@ -56,7 +56,7 @@ def _fetch_data(
     return response.json()
 
 
-def _has_left(response: dict, postal_code: str) -> bool:
+def _has_left(response: dict, provider: str, postal_code: str) -> bool:
     """Return whether the municipality is not, or no longer, a customer.
 
     Some municipalities stay known with an empty schedule. That alone isn't enough, as
@@ -64,7 +64,7 @@ def _has_left(response: dict, postal_code: str) -> bool:
     """
     if response.get("error") == "No Afvaldata":
         return True
-    return suggest_new_provider(postal_code) is not None and not any(
+    return suggest_new_provider(provider, postal_code) is not None and not any(
         response.get(key, {}).get("data") for key in ("ophaaldagen", "ophaaldagenNext")
     )
 
@@ -140,7 +140,7 @@ def get_waste_data_raw(
             verify=verify,
         )
 
-        if _has_left(response, postal_code):
+        if _has_left(response, provider, postal_code):
             raise UnknownAddressError("MijnAfvalWijzer has no data for this address")
 
         waste_data_raw = _parse_waste_data_raw(response, postal_code)

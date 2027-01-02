@@ -19,7 +19,11 @@ from homeassistant.helpers import (
 )
 from homeassistant.helpers.event import async_call_later, async_track_time_change
 
-from .common.provider_changes import SPLIT_PROVIDERS, moved_to, replacement_for
+from .common.provider_changes import (
+    SPLIT_PROVIDERS,
+    replacement_for,
+    suggest_new_provider,
+)
 from .common.sensor_utils import address_label
 from .const.const import (
     COLLECTOR_LABELS,
@@ -202,7 +206,7 @@ def _update_deprecated_provider_issue(hass: HomeAssistant, entry: ConfigEntry) -
         severity=ir.IssueSeverity.WARNING,
         translation_key=(
             "municipality_moved"
-            if moved_to(provider, postal_code)
+            if suggest_new_provider(provider, postal_code)
             else "provider_deprecated"
         ),
         translation_placeholders={
