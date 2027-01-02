@@ -222,7 +222,7 @@ This list is a guide: it is based on one or a few addresses per municipality. If
 | Olst-Wijhe | `rova` |
 | Ommen | `rova` |
 | Oost Gelre | `rova` |
-| Oosterhout | `afvalinzicht` or `mijnafvalwijzer` |
+| Oosterhout | `afvalinzicht` |
 | Ooststellingwerf | `omrin` |
 | Oostzaan | `oostzaan` |
 | Opmeer | `hvc` |

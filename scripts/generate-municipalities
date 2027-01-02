@@ -30,8 +30,7 @@ PDOK_URL = "https://api.pdok.nl/bzk/locatieserver/search/v3_1/free"
 WITHOUT_WORKING_COLLECTOR: set[str] = set()
 
 # Which collector to offer when a municipality has test addresses for more than one.
-# Oosterhout: mijnafvalwijzer only has the first weeks of 2027.
-PREFERRED_COLLECTOR = {"Oosterhout": "afvalinzicht"}
+PREFERRED_COLLECTOR: dict[str, str] = {}
 
 # Commented-out test addresses count too: they are still known-good addresses.
 ADDRESS_RE = re.compile(r'\{"provider":\s*"([^"]+)",\s*"postal_code":\s*"([^"]+)"')

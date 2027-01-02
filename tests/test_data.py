@@ -170,7 +170,6 @@ TEST_ADDRESSES = [
     #{"provider": "mijnafvalwijzer", "postal_code": "3882MD", "house_number": "1"},
     #{"provider": "mijnafvalwijzer", "postal_code": "3911WL", "house_number": "41"},
     #{"provider": "mijnafvalwijzer", "postal_code": "4855BD", "house_number": "2"},
-    #{"provider": "mijnafvalwijzer", "postal_code": "4904KN", "house_number": "3"},
     #{"provider": "mijnafvalwijzer", "postal_code": "5081CG", "house_number": "47"},
     #{"provider": "mijnafvalwijzer", "postal_code": "5101BL", "house_number": "14"},
     #{"provider": "mijnafvalwijzer", "postal_code": "5111EB", "house_number": "30", "suffix": "a"},

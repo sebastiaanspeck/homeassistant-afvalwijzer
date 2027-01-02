@@ -75,6 +75,10 @@ _MOVED_MUNICIPALITIES: dict[str, dict[str, tuple[str, str]]] = {
             "rova",
             "3791 3831 3832 3833 3834 3835",
         ),
+        "Oosterhout": (
+            "afvalinzicht",
+            "4849 4901 4902 4903 4904 4905 4906 4907 4908 4909 4911",
+        ),
         "Stichtse Vecht": (
             "cyclus",
             (
@@ -106,6 +110,10 @@ _NEW_PROVIDERS = {
 # of its own. Until then the schedule still works, so there is nothing to repair.
 _REPORTS_UNKNOWN_ADDRESS = frozenset({"mijnafvalwijzer"})
 
+# Except for these new providers: the old one still returns an outdated schedule for the
+# municipality, so waiting would show wrong dates.
+_OLD_SCHEDULE_IS_OUTDATED = frozenset({"afvalinzicht"})
+
 
 def suggest_new_provider(provider: str, postal_code: str) -> str | None:
     """Return the provider that the municipality left this one for, if known."""
@@ -115,8 +123,10 @@ def suggest_new_provider(provider: str, postal_code: str) -> str | None:
 
 def replacement_for(provider: str, postal_code: str) -> str | None:
     """Return the provider to switch to right away, if this one is outdated."""
-    if provider in _REPORTS_UNKNOWN_ADDRESS:
+    new_provider = suggest_new_provider(provider, postal_code)
+    if (
+        provider in _REPORTS_UNKNOWN_ADDRESS
+        and new_provider not in _OLD_SCHEDULE_IS_OUTDATED
+    ):
         return None
-    return suggest_new_provider(provider, postal_code) or DEPRECATED_PROVIDERS.get(
-        provider
-    )
+    return new_provider or DEPRECATED_PROVIDERS.get(provider)

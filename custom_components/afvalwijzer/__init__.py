@@ -230,6 +230,10 @@ def _update_unknown_address_issue(
         return
 
     provider = entry.data[CONF_COLLECTOR]
+    if replacement_for(provider, str(entry.data.get(CONF_POSTAL_CODE, ""))):
+        # There already is a repair, which switches to the right provider
+        return
+
     ir.async_create_issue(
         hass,
         DOMAIN,

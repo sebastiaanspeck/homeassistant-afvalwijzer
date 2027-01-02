@@ -6,6 +6,7 @@ from unittest.mock import patch
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.afvalwijzer.common.errors import UnknownAddressError
 from custom_components.afvalwijzer.common.provider_changes import (
     DEPRECATED_PROVIDERS,
     NOT_OFFERED,
@@ -255,3 +256,41 @@ def test_only_a_certain_replacement_is_offered_at_startup():
     )
     assert suggest_new_provider("afvalstoffendienst", "5222AA") is None
     assert replacement_for("mijnafvalwijzer", "2318MD") is None
+    assert replacement_for("mijnafvalwijzer", "4902AP") == "afvalinzicht"
+
+
+@pytest.mark.usefixtures("enable_custom_integrations", "schedules")
+async def test_oosterhout_is_switched_while_the_old_schedule_still_exists(hass):
+    """MijnAfvalWijzer still returns dates, but outdated ones."""
+    pickups = [{"type": "gft", "date": "2099-01-05"}]
+    with (
+        patch(f"{COLLECTOR}.mijnafvalwijzer.get_waste_data_raw", return_value=pickups),
+        patch(f"{COLLECTOR}.afvalinfolijn.get_waste_data_raw", return_value=pickups),
+    ):
+        entry = _entry(hass, "mijnafvalwijzer", "4902AP")
+        await _setup(hass, entry)
+        assert _issue(hass, entry).translation_key == "municipality_moved"
+        before = _entities(hass, entry)
+
+        await (await _flow(hass, entry)).async_step_confirm({})
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert entry.data[CONF_COLLECTOR] == "afvalinzicht"
+    assert _entities(hass, entry).keys() >= before.keys()
+    assert _issue(hass, entry) is None
+
+
+@pytest.mark.usefixtures("enable_custom_integrations", "schedules")
+async def test_oosterhout_gets_one_repair_when_the_old_data_is_gone(hass):
+    """The repair for an unknown address would only repeat it."""
+    with patch(
+        f"{COLLECTOR}.mijnafvalwijzer.get_waste_data_raw",
+        side_effect=UnknownAddressError("no data"),
+    ):
+        entry = _entry(hass, "mijnafvalwijzer", "4902AP")
+        await _setup(hass, entry)
+
+    assert _issue(hass, entry).translation_key == "municipality_moved"
+    assert not ir.async_get(hass).async_get_issue(
+        DOMAIN, f"unknown_address_{entry.entry_id}"
+    )
